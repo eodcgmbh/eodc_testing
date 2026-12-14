@@ -26,6 +26,27 @@ Automated end-to-end tests for EODC services, running via GitHub Actions.
 
 All workflows also run on push of their script and can be triggered manually (`workflow_dispatch`).
 
+## Scheduled runs on GitLab
+
+GitHub delays scheduled runs by hours (30-min probes ran only every 8–16 h). The probes therefore run on GitLab ([git.eodc.eu/eodc/mission/access/eodc_testing](https://git.eodc.eu/eodc/mission/access/eodc_testing)) via `.gitlab-ci.yml` with the same scripts, pushing the same metrics.
+
+Pipelines run only from pipeline schedules (Build → Pipeline schedules) or by hand. Each schedule sets `INTERVAL`:
+
+| Schedule | Cron (UTC) | `INTERVAL` | Jobs |
+|---|---|---|---|
+| every 30 min | `*/30 * * * *` | `30min` | stac_api, cstac, catalogue, orbit, titiler, features, data_eodc, cds_c3s, access_control, jupyterhub_eodc, jupyterhub_eopf |
+| hourly | `0 * * * *` | `hourly` | hda_go |
+| daily | `0 2 * * *` | `daily` | stac_functional, stac_performance |
+| S2 | `0 7 * * *` | `s2` | s2_datacube |
+
+A manual run with `INTERVAL=all` runs everything. Secrets are masked CI/CD variables in GitLab (same names as the GitHub secrets below). Jobs use `allow_failure`, because the result is reported as a metric, not as the pipeline status.
+
+Staleness alert (VictoriaMetrics; fires when a probe stopped reporting, e.g. runner down, secret expired, OTel push failing):
+
+```promql
+time() - tlast_over_time(eodc_e2e_last_result[6h]) > 3600   # 30-min probes; use 7200 for hda
+```
+
 ## Secrets
 
 | Secret | Used by |

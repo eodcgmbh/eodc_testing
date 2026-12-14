@@ -1,0 +1,178 @@
+# e2e probes on GitLab (git.eodc.eu/eodc/mission/access/eodc_testing, moved from GitHub eodcgmbh/eodc_testing)
+#
+# Pipelines run only from pipeline schedules (Build → Pipeline schedules) or by hand
+# (Build → Pipelines → Run pipeline). Each schedule sets the variable INTERVAL:
+#   INTERVAL=30min   cron */30 * * * *   → 30-min probes
+#   INTERVAL=hourly  cron 0 * * * *      → hda_go
+#   INTERVAL=daily   cron 0 2 * * *      → STAC functional + performance
+#   INTERVAL=s2      cron 0 7 * * *      → S2 datacube
+#   INTERVAL=all                          → everything (manual run)
+#
+# Secrets are CI/CD variables (Settings → CI/CD → Variables, masked):
+#   OTEL_API_KEY, EODC_USERNAME, EODC_PASSWORD, EODC_USER, EODC_TOKEN,
+#   EOPF_USER, EOPF_TOKEN, CDS_USERNAME, CDS_PASSWORD,
+#   INGEST_URL, INGEST_USER, INGEST_PASSWORD
+#
+# Probes report success/failure as metrics, so a failing probe must not fail the
+# pipeline (allow_failure) — otherwise every outage sends a mail every 30 min.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+variables:
+  OTEL_ENDPOINT: https://otel.observability.eodc.eu/v1/metrics
+  E2E_ENV: prod
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+default:
+  image: python:3.11-slim
+  # tags: [<community-runner-tag>]   # set if the community runners need a tag
+  timeout: 15m
+  allow_failure: true
+  cache:
+    key: pip
+    paths: [.cache/pip]
+  before_script:
+    - pip install --quiet -r requirements_probes.txt
+
+.every_30min:
+  rules:
+    - if: $INTERVAL == "30min" || $INTERVAL == "all"
+
+.hourly:
+  rules:
+    - if: $INTERVAL == "hourly" || $INTERVAL == "all"
+
+.daily:
+  rules:
+    - if: $INTERVAL == "daily" || $INTERVAL == "all"
+
+.s2:
+  rules:
+    - if: $INTERVAL == "s2" || $INTERVAL == "all"
+
+# ---------- every 30 min ----------
+
+stac_api:
+  extends: .every_30min
+  parallel:
+    matrix:
+      - E2E_ENV: prod
+        STAC_URL: https://stac.eodc.eu/api/v1
+      - E2E_ENV: dev
+        STAC_URL: https://dev.stac.eodc.eu/api/v1
+  script: python scripts/test_stac_api.py
+
+cstac:
+  extends: .every_30min
+  variables:
+    CSTAC_URL: https://cstac.discovery.eodc.eu
+  script: python scripts/test_cstac.py
+
+catalogue:
+  extends: .every_30min
+  parallel:
+    matrix:
+      - E2E_ENV: prod
+        CATALOGUE_URL: https://catalogue.services.eodc.eu
+      - E2E_ENV: dev
+        CATALOGUE_URL: https://eodag.development.eodc.eu
+  script: python scripts/test_catalogue.py
+
+orbit:
+  extends: .every_30min
+  parallel:
+    matrix:
+      - E2E_ENV: prod
+        ORBIT_URL: https://orbit.discovery.eodc.eu
+      - E2E_ENV: dev
+        ORBIT_URL: https://orbit.development.eodc.eu
+  script: python scripts/test_orbit.py
+
+titiler:
+  extends: .every_30min
+  script: python scripts/test_titiler.py
+
+features:
+  extends: .every_30min
+  script: python scripts/test_features.py
+
+data_eodc:
+  extends: .every_30min
+  script: python scripts/test_data_eodc.py
+
+cds_c3s:
+  extends: .every_30min
+  script: python scripts/test_cds_c3s.py
+
+access_control:
+  extends: .every_30min
+  parallel:
+    matrix:
+      - E2E_ENV: prod
+        HDA_URL: https://data.eodc.eu
+        CSTAC_URL: https://cstac.discovery.eodc.eu
+      - E2E_ENV: dev
+        HDA_URL: https://dev.hda.eodchosting.eu
+        CSTAC_URL: ""
+  script: python scripts/test_access_control.py
+
+jupyterhub_eodc:
+  extends: .every_30min
+  variables:
+    URL: https://hub.services.eodc.eu
+    SERVICE: jupyterhub-eodc
+    SERVICE_WS: hub.services.eodc.eu
+  script:
+    - export USER="$EODC_USER" TOKEN="$EODC_TOKEN"
+    - python scripts/test_jupyter.py
+
+jupyterhub_eopf:
+  extends: .every_30min
+  variables:
+    URL: https://jupyterhub.user.eopf.eodc.eu
+    SERVICE: jupyterhub-eopf
+    SERVICE_WS: jupyterhub.user.eopf.eodc.eu
+  script:
+    - export USER="$EOPF_USER" TOKEN="$EOPF_TOKEN"
+    - python scripts/test_jupyter.py
+
+# ---------- hourly ----------
+
+# tests prod and dev in one run
+hda_go:
+  extends: .hourly
+  script: python scripts/test_hda_go.py
+
+# ---------- daily ----------
+
+stac_functional:
+  extends: .daily
+  variables:
+    E2E_ENV: dev
+    STAC_URL: https://dev.stac.eodc.eu/api/v1
+  before_script:
+    - pip install --quiet requests pytest opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
+  script: pytest scripts/stac_functional/test_stac_functional.py -v --tb=short
+
+stac_performance:
+  extends: .daily
+  timeout: 30m
+  variables:
+    STAC_URL: https://stac.eodc.eu/api/v1
+  before_script:
+    - pip install --quiet requests locust shapely opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
+  script: python scripts/test_stac_performance.py
+
+s2_datacube:
+  extends: .s2
+  timeout: 30m
+  before_script:
+    - pip install --quiet -r requirements_s2.txt
+  script:
+    - python scripts/test_hda.py
+    - python scripts/test_s2_stac.py
+    - python scripts/test_s2_datacube.py
