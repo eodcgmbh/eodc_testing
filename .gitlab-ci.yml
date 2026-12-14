@@ -31,7 +31,6 @@ default:
   image: python:3.11-slim
   # tags: [<community-runner-tag>]   # set if the community runners need a tag
   timeout: 15m
-  allow_failure: true
   cache:
     key: pip
     paths: [.cache/pip]
