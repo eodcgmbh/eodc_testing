@@ -120,8 +120,10 @@ access_control:
         CSTAC_URL: ""
   script: python scripts/test_access_control.py
 
+# skipped until EODC_TOKEN is set as CI/CD variable (avoids false failures in Grafana)
 jupyterhub_eodc:
-  extends: .every_30min
+  rules:
+    - if: ($INTERVAL == "30min" || $INTERVAL == "all") && $EODC_TOKEN
   variables:
     URL: https://hub.services.eodc.eu
     SERVICE: jupyterhub-eodc
@@ -130,8 +132,10 @@ jupyterhub_eodc:
     - export USER="$EODC_USER" TOKEN="$EODC_TOKEN"
     - python scripts/test_jupyter.py
 
+# skipped until EOPF_TOKEN is set as CI/CD variable (avoids false failures in Grafana)
 jupyterhub_eopf:
-  extends: .every_30min
+  rules:
+    - if: ($INTERVAL == "30min" || $INTERVAL == "all") && $EOPF_TOKEN
   variables:
     URL: https://jupyterhub.user.eopf.eodc.eu
     SERVICE: jupyterhub-eopf
