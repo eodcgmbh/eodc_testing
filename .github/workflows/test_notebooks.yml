@@ -1,12 +1,6 @@
 name: Test Notebooks in EODC Examples
 
 on:
-  push:
-    paths:
-      - 'scripts/test_notebooks.py' 
- # schedule:
-  #  - cron: "0 */6 * * *"  # 6 hours intervall
-
   workflow_dispatch:
 
 jobs:

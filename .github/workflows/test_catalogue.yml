@@ -1,11 +1,6 @@
 name: Test eodc Catalogue
 
 on:
-  push:
-    paths:
-        - 'scripts/test_catalogue.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

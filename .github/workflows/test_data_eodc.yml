@@ -1,11 +1,6 @@
 name: Test data.eodc.eu
 
 on:
-  push:
-    paths:
-        - 'scripts/test_data_eodc.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

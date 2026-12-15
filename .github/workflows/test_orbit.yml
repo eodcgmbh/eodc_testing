@@ -1,11 +1,6 @@
 name: Test Orbit
 
 on:
-  push:
-    paths:
-        - 'scripts/test_orbit.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

@@ -1,11 +1,6 @@
 name: Test C3S CDS
 
 on:
-  push:
-    paths:
-        - 'scripts/test_cds_c3s.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

@@ -1,11 +1,6 @@
 name: Test Access Control
 
 on:
-  push:
-    paths:
-        - 'scripts/test_access_control.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

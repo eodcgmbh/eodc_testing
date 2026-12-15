@@ -1,11 +1,6 @@
 name: Test cSTAC API
 
 on:
-  push:
-    paths:
-        - 'scripts/test_cstac.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

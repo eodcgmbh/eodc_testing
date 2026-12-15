@@ -1,11 +1,6 @@
 name: Test titiler
 
 on:
-  push:
-    paths:
-        - 'scripts/test_titiler.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

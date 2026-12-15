@@ -1,11 +1,6 @@
 name: Test STAC Functional
 
 on:
-  push:
-    paths:
-      - 'scripts/stac_functional/**'
-  schedule:
-    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       collection:

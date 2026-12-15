@@ -1,11 +1,6 @@
 name: Test Features API
 
 on:
-  push:
-    paths:
-        - 'scripts/test_features.py'
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 jobs:

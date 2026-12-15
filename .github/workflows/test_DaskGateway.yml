@@ -1,9 +1,6 @@
 name: Test Dask Gateway
 
 on:
-  push:
-    paths:
-      - "scripts/test_dask.py"
   workflow_dispatch:
 
 jobs:
