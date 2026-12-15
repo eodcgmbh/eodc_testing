@@ -40,7 +40,7 @@ Metrics go to OTel with `service.name=eodc-e2e-monitoring`. Needs only the `OTEL
 
 ## Scheduled runs on GitLab
 
-GitHub delays scheduled runs by hours (30-min probes ran only every 8–16 h). The probes therefore run on GitLab ([git.eodc.eu/eodc/mission/access/eodc_testing](https://git.eodc.eu/eodc/mission/access/eodc_testing)) via `.gitlab-ci.yml` with the same scripts, pushing the same metrics.
+GitHub delays scheduled runs by hours (30-min probes ran only every 8–16 h). The probes therefore run on GitLab ([git.eodc.eu/eodc/mission/access/eodc_testing](https://git.eodc.eu/eodc/mission/access/eodc_testing)) via `.gitlab-ci.yml` (only in the GitLab repo) with the same scripts, pushing the same metrics.
 
 Pipelines run only from pipeline schedules (Build → Pipeline schedules) or by hand. Each schedule sets `INTERVAL`:
 

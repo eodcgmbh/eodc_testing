@@ -1,19 +1,16 @@
-bin/
+# Local environment and credentials
 .env
-.github/workflows/promtail-config.yaml
+.venv/
+.python-version
 creds.sh
+
+# Python
 __pycache__/
-.gitignore
+*.pyc
+.pytest_cache/
 
-# Grafana config (local only)
+# Test output (scripts write logs to results/logs/)
+results/
+
+# Local only
 grafana/
-
-# Dashboard workflow (replaced by Grafana)
-.github/workflows/update_dashboard.yml
-
-# Generated docs
-docs/
-
-# Logs
-results/logs/*.log
-results/logs/*.jsonl
