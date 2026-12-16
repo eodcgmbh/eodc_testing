@@ -2,11 +2,38 @@ name: Test S2 DATACUBE
 
 on:
   schedule:
-    - cron: '0 9 * * *'
+    - cron: '17 8 * * *'
   workflow_dispatch:
 
 jobs:
+  time-gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run_tests: ${{ steps.check.outputs.run_tests }}
+    steps:
+      - name: Check time window
+        id: check
+        run: |
+          is_night() {
+            # Returns 0 (true) if the local time is between 00:00 and 04:59
+            local hour
+            hour=$(TZ=Europe/Vienna date +%H)
+            hour=$((10#$hour))
+            [ "$hour" -ge 0 ] && [ "$hour" -lt 5 ]
+          }
+
+          echo "Current time (Europe/Vienna): $(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')"
+
+          if [ "${{ github.event_name }}" = "schedule" ] && is_night; then
+            echo "Between 00:00 and 05:00 - skipping tests."
+            echo "run_tests=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_tests=true" >> "$GITHUB_OUTPUT"
+          fi
+
   test-s2-datacube:
+    needs: time-gate
+    if: needs.time-gate.outputs.run_tests == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
